@@ -31,15 +31,18 @@ body{
   -webkit-tap-highlight-color:transparent;
 }
 h1,.btn,.qhead,.qtext,.result,.choice,.score{font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN','BIZ UDPGothic','Meiryo',sans-serif;}
-.wrap{max-width:1240px; margin:0 auto; padding:10px 16px 12px;}
+.wrap{max-width:1240px; margin:0 auto; padding:10px 16px 12px; zoom:var(--z,1);}
 header{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px; color:var(--on-ground); min-height:44px;}
 h1{font-size:22px; font-weight:900; margin:0; letter-spacing:.04em;}
 .sub{font-size:14px; font-weight:700; opacity:.85;}
-.score{margin-left:auto; font-size:21px; font-weight:900; background:#34446b; border-radius:12px; padding:6px 16px;}
+.score{margin-left:auto; display:flex; align-items:center; gap:12px; font-size:20px; font-weight:900;}
+.score .lv{background:var(--yama); color:#2b2100; font-size:25px; font-weight:900; border-radius:12px; padding:2px 16px; line-height:1.5;}
+.score .lv.pop{animation:lvbadge .6s ease-out;}
+@keyframes lvbadge{0%{transform:scale(1);} 30%{transform:scale(1.25);} 60%{transform:scale(.95);} 100%{transform:scale(1);}}
 .panel{background:var(--panel); border-radius:18px; padding:14px 18px 16px;}
 .main{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); gap:18px; align-items:start;}
 @media (max-width:860px){ .main{grid-template-columns:1fr; gap:10px;} .score{margin-left:0;} }
-.frame svg{display:block; width:100%; height:auto; max-height:calc(100vh - 120px);}
+.frame svg{display:block; width:100%; height:auto; max-height:calc(100vh / var(--z,1) - 120px);}
 .axis{font-size:14px; fill:var(--ink-soft);}
 .axisname{font-size:14px; fill:var(--ink); font-weight:700;}
 .pt{cursor:pointer;}
@@ -286,8 +289,16 @@ function renderChoices(){
 }
 
 function renderScore(){
-  $('score').textContent = `レベル${Z(level)}｜` + (total ? `連続 ${Z(streak)}問 正解` : `${Z(LEVEL_UP)}問つづけて正解でレベルアップ`);
+  $('score').innerHTML = `<span class="lv" id="lvbadge">レベル${Z(level)}</span><span>` + (total ? `連続 ${Z(streak)}問 正解` : `${Z(LEVEL_UP)}問つづけて正解でレベルアップ`) + '</span>';
 }
+
+/* 画面が大きいときは全体を拡大する。1024×600で収まる並びを基準に、幅と高さの小さいほうに合わせる */
+function fitZoom(){
+  const z = Math.max(1, Math.min(innerWidth / 1024, innerHeight / 600));
+  document.documentElement.style.setProperty('--z', z.toFixed(3));
+}
+addEventListener('resize', fitZoom);
+fitZoom();
 
 function newQuiz(){
   $('lvup').classList.remove('go');
@@ -332,6 +343,7 @@ function answer(p){
   }
   $('next').classList.remove('hidden');
   renderChoices(); drawGraph(); renderScore();
+  if (up) $('lvbadge').classList.add('pop');
 }
 
 $('hint').onclick = () => { hint = !hint; $('hint').classList.toggle('on', hint); drawGraph(); };

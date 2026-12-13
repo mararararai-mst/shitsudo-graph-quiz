@@ -97,7 +97,7 @@ td.h{font-weight:700;}
         <div class="qline"><span class="qhead">Q</span><span class="qtext" id="q"></span></div>
         <div class="choices" id="choices"></div>
         <div class="btns">
-          <button class="btn" id="hint">ヒント：曲線まで線をのばす</button>
+          <button class="btn" id="hint">ヒント：曲線までの棒を出す</button>
           <button class="btn main-btn hidden" id="next">つぎの問題</button>
         </div>
         <div class="result" id="result"></div>
@@ -178,10 +178,10 @@ function el(tag, attrs, parent){
   return e;
 }
 
-function makeQuiz(){
+/* mode（高い／低い）とひっかけにするかは、置き直しで偏らないよう newQuiz で１回だけ決めて渡す */
+function makeQuiz(mode, wantTrap){
   const temps = [5,10,15,20,25,30];
-  const mode = Math.random() < 0.5 ? 'high' : 'low';
-  const wantTrap = Math.random() < trapP(), gmin = gapMin();
+  const gmin = gapMin();
   for (let tries = 0; tries < 3000; tries++){
     const pts = [];
     for (let i = 0; i < 4; i++){
@@ -209,7 +209,7 @@ function makeQuiz(){
     pts.forEach((p, i) => p.l = LET[i]);
     return {mode, pts, ans, trap, picked:null};
   }
-  return makeQuiz();
+  return makeQuiz(mode, wantTrap);
 }
 
 function drawGraph(){
@@ -233,10 +233,22 @@ function drawGraph(){
   el('text', {x:px(33.2) - 8, y:py(satRaw(33.2)) - 4, class:'axisname', 'text-anchor':'end'}, g).textContent = '飽和水蒸気量';
 
   const showGuide = hint || qz.picked;
+  const bars = [];
   if (showGuide){
-    qz.pts.forEach(p => {
-      el('line', {x1:px(p.t), y1:GY0, x2:px(p.t), y2:py(p.s), stroke:'var(--guide)', 'stroke-width':2.5, 'stroke-dasharray':'6 5'}, g);
-      el('circle', {cx:px(p.t), cy:py(p.s), r:5, fill:'#fff', stroke:'var(--guide)', 'stroke-width':2.5}, g);
+    /* 各点の気温に、０から曲線までの棒（入れ物）を立て、０から点の高さまでを水色でぬる。
+       同じ気温の点が２つ以上あるときは、棒を細く横に並べる（左ほど水蒸気量が少ない） */
+    const groups = {};
+    qz.pts.forEach(p => (groups[p.t] = groups[p.t] || []).push(p));
+    Object.values(groups).forEach(gp => {
+      gp.sort((a, b) => a.v - b.v);
+      const W = gp.length === 1 ? 22 : 15, GAP = 2, total = gp.length * W + (gp.length - 1) * GAP;
+      gp.forEach((p, i) => {
+        const x = px(p.t) - total / 2 + i * (W + GAP);
+        el('rect', {x, y:py(p.s), width:W, height:GY0 - py(p.s), fill:'#fff', stroke:'var(--guide)', 'stroke-width':2}, g);
+        bars.push({x:x - 2, y:py(p.s) - 2, width:W + 4, height:GY0 - py(p.s) + 2});
+        el('rect', {x, y:py(p.v), width:W, height:GY0 - py(p.v), fill:'var(--guide)', opacity:0.7}, g);
+      });
+      el('circle', {cx:px(gp[0].t), cy:py(gp[0].s), r:5, fill:'#fff', stroke:'var(--guide)', 'stroke-width':2.5}, g);
     });
   }
   let free = true;
@@ -251,29 +263,27 @@ function drawGraph(){
     }
     el('circle', {cx, cy, r:7, fill:'var(--ink)'}, box);
     el('circle', {cx, cy, r:22, fill:'transparent'}, box);
-    /* ラベル：記号＋（答えたあと）湿度のバー＋数字。バーは同じ長さで、満杯＝１００％ */
+    /* ラベル：記号＋（答えたあと）湿度 */
     const lg = el('g', {}, box);
     const lt = el('text', {x:0, y:0}, lg); lt.textContent = p.l;
-    if (qz.picked){
-      const bx = lt.getBBox().width + 6, bw = 44, bh = 12;
-      el('rect', {x:bx, y:-bh - 1, width:bw, height:bh, rx:3, fill:'#fff', stroke:'var(--guide)', 'stroke-width':2}, lg);
-      el('rect', {x:bx, y:-bh - 1, width:bw * Math.min(100, p.h) / 100, height:bh, rx:3, fill:'var(--guide)'}, lg);
-      el('text', {x:bx + bw + 5, y:0, class:'pct'}, lg).textContent = Z(Math.round(p.h)) + '％';
-    }
+    const lw = lt.getBBox().width;
+    const pt = qz.picked ? el('text', {x:lw + 6, y:0, class:'pct'}, lg) : null;
+    if (pt) pt.textContent = Z(Math.round(p.h)) + '％';
     const lb = lg.getBBox();
-    /* ラベルの置き場：右上→左上→右下→左下→真上。ほかの点・ラベル・枠の外にかからない所 */
-    const spots = [[13, -11, 'start'], [-13, -11, 'end'], [13, 24, 'start'], [-13, 24, 'end'], [0, -18, 'middle']];
+    /* ラベルの置き場：右上→左上→右下→左下→真上。ほかの点・ラベル・棒・枠の外にかからない所 */
+    const spots = [[18, -11, 'start'], [-18, -11, 'end'], [18, 24, 'start'], [-18, 24, 'end'], [0, -18, 'middle']];
     const put = (dx, dy, anc) => {
       const ox = cx + dx - lb.x - (anc === 'end' ? lb.width : anc === 'middle' ? lb.width / 2 : 0), oy = cy + dy;
-      lg.setAttribute('transform', `translate(${ox.toFixed(1)},${oy.toFixed(1)})`);
+      lt.setAttribute('x', ox.toFixed(1)); lt.setAttribute('y', oy.toFixed(1));
+      if (pt){ pt.setAttribute('x', (ox + lw + 6).toFixed(1)); pt.setAttribute('y', oy.toFixed(1)); }
       return {x:ox + lb.x, y:oy + lb.y, width:lb.width, height:lb.height};
     };
     let bb = null;
     for (const [dx, dy, anc] of spots){
       bb = put(dx, dy, anc);
       const out = bb.x < GX0 + 2 || bb.x + bb.width > 556 || bb.y < 2 || bb.y + bb.height > GY0 - 2;
-      if (!out && !dots.some((d, j) => qz.pts[j] !== p && hit(bb, d)) && !placed.some(q => hit(bb, q))) break;
-      if (dx === 0){ free = false; bb = put(13, -11, 'start'); }
+      if (!out && !dots.some((d, j) => qz.pts[j] !== p && hit(bb, d)) && !placed.some(q => hit(bb, q)) && !bars.some(q => hit(bb, q))) break;
+      if (dx === 0){ free = false; bb = put(18, -11, 'start'); }
     }
     placed.push(bb);
     box.addEventListener('click', () => answer(p));
@@ -311,8 +321,9 @@ fitZoom();
 function newQuiz(){
   $('lvup').classList.remove('go');
   /* 答えたあとの％ラベルまで重ならずに置ける並びだけを出す */
+  const mode = Math.random() < 0.5 ? 'high' : 'low', wantTrap = Math.random() < trapP();
   for (let i = 0; i < 60; i++){
-    qz = makeQuiz();
+    qz = makeQuiz(mode, wantTrap);
     qz.picked = qz.pts[0];
     const ok = drawGraph();
     qz.picked = null;

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>グラフしつどアテール｜飽和水蒸気量と湿度（中２理科）</title>
+<meta name="description" content="飽和水蒸気量のグラフに打った点A〜Dを見て、湿度がいちばん高い（低い）点を当てるクイズ。中２理科「天気とその変化」。">
+<meta property="og:title" content="グラフしつどアテール">
+<meta property="og:description" content="グラフの点を見ただけで、湿度がいちばん高い・低い点を当てる（中２理科）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#1b2a4a; --on-ground:#ffffff;
+  --ink:#24293f; --ink-soft:#5f5a52;
+  --panel:#ffffff;
+  --given:#efe7da;
+  --grid:#d9d2c5;
+  --curve:#24293f;
+  --guide:#2f86d6;
+  --ok:#d3eed8; --ok-ink:#1e6b34; --ok-line:#2e9a4c;
+  --ng:#fbdfe2; --ng-line:#c0303c;
+  --yama:#e3b33c;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{
+  background:var(--ground); color:var(--ink);
+  font-family:'UD デジタル 教科書体 N-R','UD Digi Kyokasho N-R','Zen Maru Gothic','Hiragino Maru Gothic ProN','BIZ UDPGothic','Meiryo',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,.btn,.qhead,.qtext,.result,.choice,.score{font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN','BIZ UDPGothic','Meiryo',sans-serif;}
+.wrap{max-width:1240px; margin:0 auto; padding:10px 16px 12px;}
+header{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px; color:var(--on-ground); min-height:44px;}
+h1{font-size:22px; font-weight:900; margin:0; letter-spacing:.04em;}
+.sub{font-size:14px; font-weight:700; opacity:.85;}
+.score{margin-left:auto; font-size:16px; font-weight:700; background:#34446b; border-radius:10px; padding:6px 12px;}
+.panel{background:var(--panel); border-radius:18px; padding:14px 18px 16px;}
+.main{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); gap:18px; align-items:start;}
+@media (max-width:860px){ .main{grid-template-columns:1fr; gap:10px;} .score{margin-left:0;} }
+.frame svg{display:block; width:100%; height:auto; max-height:calc(100vh - 120px);}
+.axis{font-size:14px; fill:var(--ink-soft);}
+.axisname{font-size:14px; fill:var(--ink); font-weight:700;}
+.pt{cursor:pointer;}
+.pt text{font-size:19px; font-weight:900; fill:var(--ink); font-family:'Zen Maru Gothic',sans-serif; paint-order:stroke; stroke:#fff; stroke-width:5px; stroke-linejoin:round;}
+.pct{font-size:14px; font-weight:700; fill:var(--guide); paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round;}
+.side{display:flex; flex-direction:column; gap:10px;}
+.qline{display:flex; gap:10px; align-items:center;}
+.qhead{display:inline-block; text-align:center; font-weight:900; font-size:15px; background:var(--ink); color:#fff; border-radius:8px; padding:2px 8px;}
+.qtext{font-size:21px; font-weight:900; line-height:1.4;}
+.qtext em{font-style:normal; background:var(--yama); border-radius:6px; padding:0 6px;}
+.choices{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+.choice{border:3px solid transparent; background:var(--given); color:var(--ink); border-radius:12px; font-size:24px; font-weight:900; min-height:48px; cursor:pointer; transition:transform .08s;}
+.choice:active{transform:translateY(4px);}
+.choice.ok{background:var(--ok); color:var(--ok-ink); border-color:var(--ok-line);}
+.choice.ng{background:var(--ng); color:var(--ng-line); border-color:var(--ng-line);}
+.choice:disabled{cursor:default;}
+.btns{display:flex; gap:8px; flex-wrap:wrap;}
+.btn{border:none; border-radius:12px; padding:10px 16px; font-size:16px; font-weight:900; cursor:pointer; min-height:46px; transition:transform .08s; background:var(--given); color:var(--ink);}
+.btn:active{transform:translateY(4px);}
+.btn.main-btn{background:var(--yama); color:#2b2100;}
+.btn.on{outline:3px solid var(--ink); outline-offset:-3px;}
+.result{min-height:28px; font-size:18px; font-weight:900; line-height:1.4;}
+.result.ok{color:var(--ok-ink);} .result.ng{color:var(--ng-line);}
+.hintline{font-size:14px; color:var(--ink-soft); line-height:1.6;}
+table{border-collapse:collapse; width:100%; font-size:15px;}
+th,td{border-bottom:1px solid var(--grid); padding:3px 6px; text-align:center;}
+th{font-family:'Zen Maru Gothic',sans-serif; font-size:13px; color:var(--ink-soft); font-weight:700;}
+td.l{font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px;}
+tr.ans td{background:var(--ok);}
+tr.pick td{background:var(--ng);}
+td.h{font-weight:700;}
+.formula{font-size:14px; color:var(--ink-soft);}
+.note{background:var(--given); border-radius:12px; padding:6px 12px; font-size:15px; line-height:1.55;}
+.frame{position:relative;}
+.lvup{position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); background:var(--yama); color:#2b2100; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:30px; padding:14px 28px; border-radius:16px; white-space:nowrap; pointer-events:none; opacity:0;}
+.lvup.go{animation:lvpop 1.8s ease-out forwards;}
+@keyframes lvpop{0%{opacity:0; transform:translate(-50%,-50%) scale(.6);} 12%{opacity:1; transform:translate(-50%,-50%) scale(1.08);} 20%{transform:translate(-50%,-50%) scale(1);} 80%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-50%) scale(1);}}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>グラフしつどアテール</h1>
+    <span class="sub">飽和水蒸気量と湿度</span>
+    <span class="score" id="score"></span>
+  </header>
+  <div class="panel">
+    <div class="main">
+      <div class="frame"><svg id="g" viewBox="0 0 560 470" role="img" aria-label="飽和水蒸気量のグラフと点Ａ〜Ｄ"></svg><div class="lvup" id="lvup" aria-live="polite"></div></div>
+      <div class="side">
+        <div class="qline"><span class="qhead">Q</span><span class="qtext" id="q"></span></div>
+        <div class="choices" id="choices"></div>
+        <div class="btns">
+          <button class="btn" id="hint">ヒント：曲線まで線をのばす</button>
+          <button class="btn main-btn hidden" id="next">つぎの問題</button>
+        </div>
+        <div class="result" id="result"></div>
+        <div id="explain" class="hidden">
+          <table id="tbl"></table>
+          <div class="formula" style="margin-top:4px">湿度〔％〕＝水蒸気量÷その気温の飽和水蒸気量×１００</div>
+        </div>
+        <div class="note hidden" id="note"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* 飽和水蒸気量（教科書 表１ p.190）。５℃ごとは表１そのもの。あいだはTetensの式を表１に合うよう補正してつなぐ（飽和水蒸気量と露点アプリと同じ式） */
+const TABLE = {0:4.8, 5:6.8, 10:9.4, 15:12.8, 20:17.3, 25:23.1, 30:30.4, 35:39.6};
+const tetens = t => 217*6.1078*Math.pow(10, 7.5*t/(t+237.3))/(t+273.15);
+function satRaw(t){
+  t = Math.max(0, Math.min(35, t));
+  const lo = Math.min(30, Math.floor(t/5)*5), hi = lo + 5, r = (t - lo)/5;
+  const k = (TABLE[lo]/tetens(lo))*(1-r) + (TABLE[hi]/tetens(hi))*r;
+  return tetens(t)*k;
+}
+const sat = t => TABLE[t] !== undefined ? TABLE[t] : satRaw(t);
+
+const Z = s => String(s).replace(/[0-9]/g, d => String.fromCharCode(d.charCodeAt(0) + 0xFEE0)).replace(/\./g, '．');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const LET = ['Ａ','Ｂ','Ｃ','Ｄ'];
+
+/* グラフの座標：気温0〜35℃、水蒸気量0〜40g/m³ */
+const GX0 = 58, GX1 = 540, GY0 = 410, GY1 = 42;
+const px = t => GX0 + (GX1 - GX0) * t / 35;
+const py = v => GY0 - (GY0 - GY1) * v / 40;
+
+let qz = null, hint = false, right = 0, total = 0, streak = 0, level = 1;
+const LEVEL_UP = 3;  /* 何問つづけて正解したらレベルが１上がるか */
+/* レベルが上がるほど：１位と２位の湿度の差が小さく、ひっかけが多くなる */
+const gapMin = () => Math.max(3, 16 - 3 * (level - 1));
+const trapP = () => Math.min(0.8, 0.4 + 0.1 * (level - 1));
+
+/* レベルアップの音：ファミコン風の四角い波形で鳴らすオリジナルの短いファンファーレ */
+let actx = null;
+function levelUpSound(){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + 0.02;
+    const voices = [
+      {vol:0.14, notes:[[784,.08],[1047,.08],[1319,.08],[1568,.14],[0,.04],[1319,.08],[1568,.36]]},
+      {vol:0.09, notes:[[523,.08],[659,.08],[784,.08],[1047,.14],[0,.04],[988,.08],[1047,.36]]},
+    ];
+    voices.forEach(v => {
+      let t = t0;
+      v.notes.forEach(([f, d]) => {
+        if (f){
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'square'; o.frequency.value = f;
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(v.vol, t + 0.005);
+          g.gain.setValueAtTime(v.vol, t + d - 0.02);
+          g.gain.linearRampToValueAtTime(0, t + d);
+          o.connect(g).connect(actx.destination);
+          o.start(t); o.stop(t + d + 0.01);
+        }
+        t += d;
+      });
+    });
+  } catch (e) {}
+}
+
+function el(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function makeQuiz(){
+  const temps = [5,10,15,20,25,30];
+  const mode = Math.random() < 0.5 ? 'high' : 'low';
+  const wantTrap = Math.random() < trapP(), gmin = gapMin();
+  for (let tries = 0; tries < 3000; tries++){
+    const pts = [];
+    for (let i = 0; i < 4; i++){
+      const t = temps[Math.floor(Math.random() * temps.length)];
+      const vmax = Math.floor(sat(t) - 0.6);
+      const v = 1 + Math.floor(Math.random() * vmax);
+      pts.push({t, v, s:sat(t), h:v / sat(t) * 100});
+    }
+    if (pts.some(p => p.h < 10 || p.h > 97)) continue;
+    let near = false;
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++){
+      if (Math.hypot(px(pts[i].t) - px(pts[j].t), py(pts[i].v) - py(pts[j].v)) < 46) near = true;
+    }
+    if (near) continue;
+    const byH = pts.slice().sort((a, b) => b.h - a.h);
+    const ans = mode === 'high' ? byH[0] : byH[3];
+    const gap = mode === 'high' ? byH[0].h - byH[1].h : byH[2].h - byH[3].h;
+    if (gap < gmin || (level > 1 && gap > gmin + 15)) continue;
+    const byV = pts.slice().sort((a, b) => b.v - a.v);
+    const vPick = mode === 'high' ? byV[0] : byV[3];
+    const vTie = mode === 'high' ? byV[0].v === byV[1].v : byV[3].v === byV[2].v;
+    const trap = vPick !== ans && !vTie;
+    if (wantTrap !== trap) continue;
+    pts.sort((a, b) => a.t - b.t || b.v - a.v);
+    pts.forEach((p, i) => p.l = LET[i]);
+    return {mode, pts, ans, trap, picked:null};
+  }
+  return makeQuiz();
+}
+
+function drawGraph(){
+  const g = $('g'); g.innerHTML = '';
+  for (let t = 0; t <= 35; t += 5){
+    el('line', {x1:px(t), y1:GY1, x2:px(t), y2:GY0, stroke:'var(--grid)', 'stroke-width':1}, g);
+    el('text', {x:px(t), y:GY0 + 20, class:'axis', 'text-anchor':'middle'}, g).textContent = Z(t);
+  }
+  for (let v = 0; v <= 40; v += 5){
+    el('line', {x1:GX0, y1:py(v), x2:GX1, y2:py(v), stroke:'var(--grid)', 'stroke-width':1}, g);
+    el('text', {x:GX0 - 8, y:py(v), class:'axis', 'text-anchor':'end', 'dominant-baseline':'central'}, g).textContent = Z(v);
+  }
+  el('line', {x1:GX0, y1:GY0, x2:GX1, y2:GY0, stroke:'var(--ink)', 'stroke-width':1.5}, g);
+  el('line', {x1:GX0, y1:GY1, x2:GX0, y2:GY0, stroke:'var(--ink)', 'stroke-width':1.5}, g);
+  el('text', {x:(GX0 + GX1) / 2, y:GY0 + 46, class:'axisname', 'text-anchor':'middle'}, g).textContent = '気温〔℃〕';
+  const yl = el('text', {x:GX0 - 30, y:16, class:'axisname', 'text-anchor':'start'}, g);
+  yl.textContent = '空気１ｍ³中の水蒸気量〔ｇ/ｍ³〕';
+  let d = '';
+  for (let t = 0; t <= 35.001; t += 0.25) d += (d ? ' L' : 'M') + px(t).toFixed(1) + ' ' + py(satRaw(t)).toFixed(1);
+  el('path', {d, fill:'none', stroke:'var(--curve)', 'stroke-width':3}, g);
+  el('text', {x:px(33.2) - 8, y:py(satRaw(33.2)) - 4, class:'axisname', 'text-anchor':'end'}, g).textContent = '飽和水蒸気量';
+
+  const showGuide = hint || qz.picked;
+  if (showGuide){
+    qz.pts.forEach(p => {
+      el('line', {x1:px(p.t), y1:GY0, x2:px(p.t), y2:py(p.s), stroke:'var(--guide)', 'stroke-width':2.5, 'stroke-dasharray':'6 5'}, g);
+      el('circle', {cx:px(p.t), cy:py(p.s), r:5, fill:'#fff', stroke:'var(--guide)', 'stroke-width':2.5}, g);
+    });
+  }
+  let free = true;
+  const placed = [], dots = qz.pts.map(p => ({x:px(p.t) - 9, y:py(p.v) - 9, width:18, height:18}));
+  const hit = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+  qz.pts.forEach(p => {
+    const box = el('g', {class:'pt'}, g);
+    const cx = px(p.t), cy = py(p.v);
+    if (qz.picked){
+      if (p === qz.ans) el('circle', {cx, cy, r:14, fill:'none', stroke:'var(--ok-line)', 'stroke-width':4}, box);
+      else if (p === qz.picked) el('circle', {cx, cy, r:14, fill:'none', stroke:'var(--ng-line)', 'stroke-width':4}, box);
+    }
+    el('circle', {cx, cy, r:7, fill:'var(--ink)'}, box);
+    el('circle', {cx, cy, r:22, fill:'transparent'}, box);
+    const lab = el('text', {}, box);
+    lab.textContent = p.l;
+    if (qz.picked){
+      const sp = el('tspan', {class:'pct', dx:6}, lab);
+      sp.textContent = Z(Math.round(p.h)) + '％';
+    }
+    /* ラベルの置き場：右上→左上→右下→左下→真上。ほかの点・ラベル・枠の外にかからない所 */
+    const spots = [[13, -11, 'start'], [-13, -11, 'end'], [13, 24, 'start'], [-13, 24, 'end'], [0, -18, 'middle']];
+    let bb = null;
+    for (const [dx, dy, anc] of spots){
+      lab.setAttribute('x', cx + dx); lab.setAttribute('y', cy + dy); lab.setAttribute('text-anchor', anc);
+      bb = lab.getBBox();
+      const out = bb.x < GX0 + 2 || bb.x + bb.width > 556 || bb.y < 2 || bb.y + bb.height > GY0 - 2;
+      if (!out && !dots.some((d, j) => qz.pts[j] !== p && hit(bb, d)) && !placed.some(q => hit(bb, q))) break;
+      if (dx === 0){ free = false; lab.setAttribute('x', cx + 13); lab.setAttribute('y', cy - 11); lab.setAttribute('text-anchor', 'start'); bb = lab.getBBox(); }
+    }
+    placed.push(bb);
+    box.addEventListener('click', () => answer(p));
+  });
+  return free;
+}
+
+function renderChoices(){
+  const c = $('choices'); c.innerHTML = '';
+  qz.pts.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'choice'; b.textContent = p.l;
+    if (qz.picked){
+      b.disabled = true;
+      if (p === qz.ans) b.classList.add('ok');
+      else if (p === qz.picked) b.classList.add('ng');
+    }
+    b.onclick = () => answer(p);
+    c.appendChild(b);
+  });
+}
+
+function renderScore(){
+  $('score').textContent = `レベル${Z(level)}｜` + (total ? `連続 ${Z(streak)}問 正解｜${Z(total)}問中 ${Z(right)}問 正解` : `${Z(LEVEL_UP)}問つづけて正解でレベルアップ`);
+}
+
+function newQuiz(){
+  $('lvup').classList.remove('go');
+  /* 答えたあとの％ラベルまで重ならずに置ける並びだけを出す */
+  for (let i = 0; i < 60; i++){
+    qz = makeQuiz();
+    qz.picked = qz.pts[0];
+    const ok = drawGraph();
+    qz.picked = null;
+    if (ok) break;
+  }
+  $('q').innerHTML = `湿度がいちばん <em>${qz.mode === 'high' ? '高い' : '低い'}</em> のは、Ａ〜Ｄのどれ？`;
+  $('result').textContent = ''; $('result').className = 'result';
+  $('explain').classList.add('hidden'); $('note').classList.add('hidden'); $('next').classList.add('hidden');
+  renderChoices(); drawGraph(); renderScore();
+}
+
+function answer(p){
+  if (qz.picked) return;
+  qz.picked = p; total++;
+  const ok = p === qz.ans;
+  let up = false;
+  if (ok){ right++; streak++; if (streak % LEVEL_UP === 0){ level++; up = true; } } else streak = 0;
+  const word = qz.mode === 'high' ? '高い' : '低い';
+  $('result').textContent = ok ? `正解！ いちばん${word}のは ${qz.ans.l}（${Z(Math.round(qz.ans.h))}％）` : `ざんねん。いちばん${word}のは ${qz.ans.l}（${Z(Math.round(qz.ans.h))}％）`;
+  $('result').className = 'result ' + (ok ? 'ok' : 'ng');
+  if (up){
+    const lv = $('lvup'); lv.textContent = `レベルアップ！ レベル${Z(level)}`;
+    lv.classList.remove('go'); void lv.offsetWidth; lv.classList.add('go');
+    levelUpSound();
+  }
+  const rows = qz.pts.map(x => `<tr class="${x === qz.ans ? 'ans' : (x === p ? 'pick' : '')}"><td class="l">${x.l}</td><td>${Z(x.t)}℃</td><td>${Z(x.v)}ｇ</td><td>${Z(x.s.toFixed(1))}ｇ</td><td class="h">${Z(Math.round(x.h))}％</td></tr>`).join('');
+  $('tbl').innerHTML = `<tr><th>点</th><th>気温</th><th>水蒸気量</th><th>飽和水蒸気量</th><th>湿度</th></tr>` + rows;
+  $('explain').classList.remove('hidden');
+  if (qz.trap){
+    const byV = qz.pts.slice().sort((a, b) => b.v - a.v);
+    const v = qz.mode === 'high' ? byV[0] : byV[3];
+    $('note').textContent = qz.mode === 'high'
+      ? `水蒸気量がいちばん多いのは ${v.l} だけど、気温が高いと飽和水蒸気量も大きいので、湿度はいちばん高くない。点が曲線にどれだけ近いかで決まる。`
+      : `水蒸気量がいちばん少ないのは ${v.l} だけど、気温が低いと飽和水蒸気量も小さいので、湿度はいちばん低くない。点が曲線からどれだけはなれているかで決まる。`;
+    $('note').classList.remove('hidden');
+  }
+  $('next').classList.remove('hidden');
+  renderChoices(); drawGraph(); renderScore();
+}
+
+$('hint').onclick = () => { hint = !hint; $('hint').classList.toggle('on', hint); drawGraph(); };
+$('next').onclick = newQuiz;
+newQuiz();
+</script>
+</body>
+</html>

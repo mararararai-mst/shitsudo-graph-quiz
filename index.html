@@ -135,22 +135,20 @@ const LEVEL_UP = 3;  /* 何問つづけて正解したらレベルが１上が�
 const gapMin = () => Math.max(3, 16 - 3 * (level - 1));
 const trapP = () => Math.min(0.8, 0.4 + 0.1 * (level - 1));
 
-/* レベルアップの音：ファミコン風の四角い波形で鳴らすオリジナルの短いファンファーレ */
+/* 音：ファミコン風の四角い波形で鳴らすオリジナルの短い音
+   正解＝上がる２音、まちがい＝下がる低い２音、レベルアップ＝短いファンファーレ */
 let actx = null;
-function levelUpSound(){
+function playNotes(voices, type){
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
     const t0 = actx.currentTime + 0.02;
-    const voices = [
-      {vol:0.14, notes:[[784,.08],[1047,.08],[1319,.08],[1568,.14],[0,.04],[1319,.08],[1568,.36]]},
-      {vol:0.09, notes:[[523,.08],[659,.08],[784,.08],[1047,.14],[0,.04],[988,.08],[1047,.36]]},
-    ];
     voices.forEach(v => {
       let t = t0;
       v.notes.forEach(([f, d]) => {
         if (f){
           const o = actx.createOscillator(), g = actx.createGain();
-          o.type = 'square'; o.frequency.value = f;
+          o.type = type || 'square'; o.frequency.value = f;
           g.gain.setValueAtTime(0, t);
           g.gain.linearRampToValueAtTime(v.vol, t + 0.005);
           g.gain.setValueAtTime(v.vol, t + d - 0.02);
@@ -163,6 +161,12 @@ function levelUpSound(){
     });
   } catch (e) {}
 }
+const okSound = () => playNotes([{vol:0.28, notes:[[988,.07],[1319,.17]]}]);
+const ngSound = () => playNotes([{vol:0.3, notes:[[220,.11],[0,.03],[165,.24]]}]);
+const levelUpSound = () => playNotes([
+  {vol:0.28, notes:[[784,.08],[1047,.08],[1319,.08],[1568,.14],[0,.04],[1319,.08],[1568,.36]]},
+  {vol:0.18, notes:[[523,.08],[659,.08],[784,.08],[1047,.14],[0,.04],[988,.08],[1047,.36]]},
+]);
 
 function el(tag, attrs, parent){
   const e = document.createElementNS(NS, tag);
@@ -314,7 +318,7 @@ function answer(p){
     const lv = $('lvup'); lv.textContent = `レベルアップ！ レベル${Z(level)}`;
     lv.classList.remove('go'); void lv.offsetWidth; lv.classList.add('go');
     levelUpSound();
-  }
+  } else if (ok) okSound(); else ngSound();
   const rows = qz.pts.map(x => `<tr class="${x === qz.ans ? 'ans' : (x === p ? 'pick' : '')}"><td class="l">${x.l}</td><td>${Z(x.t)}℃</td><td>${Z(x.v)}ｇ</td><td>${Z(x.s.toFixed(1))}ｇ</td><td class="h">${Z(Math.round(x.h))}％</td></tr>`).join('');
   $('tbl').innerHTML = `<tr><th>点</th><th>気温</th><th>水蒸気量</th><th>飽和水蒸気量</th><th>湿度</th></tr>` + rows;
   $('explain').classList.remove('hidden');

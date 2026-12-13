@@ -35,7 +35,7 @@ h1,.btn,.qhead,.qtext,.result,.choice,.score{font-family:'Zen Maru Gothic','Hira
 header{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px; color:var(--on-ground); min-height:44px;}
 h1{font-size:22px; font-weight:900; margin:0; letter-spacing:.04em;}
 .sub{font-size:14px; font-weight:700; opacity:.85;}
-.score{margin-left:auto; font-size:16px; font-weight:700; background:#34446b; border-radius:10px; padding:6px 12px;}
+.score{margin-left:auto; font-size:21px; font-weight:900; background:#34446b; border-radius:12px; padding:6px 16px;}
 .panel{background:var(--panel); border-radius:18px; padding:14px 18px 16px;}
 .main{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); gap:18px; align-items:start;}
 @media (max-width:860px){ .main{grid-template-columns:1fr; gap:10px;} .score{margin-left:0;} }
@@ -286,7 +286,7 @@ function renderChoices(){
 }
 
 function renderScore(){
-  $('score').textContent = `レベル${Z(level)}｜` + (total ? `連続 ${Z(streak)}問 正解｜${Z(total)}問中 ${Z(right)}問 正解` : `${Z(LEVEL_UP)}問つづけて正解でレベルアップ`);
+  $('score').textContent = `レベル${Z(level)}｜` + (total ? `連続 ${Z(streak)}問 正解` : `${Z(LEVEL_UP)}問つづけて正解でレベルアップ`);
 }
 
 function newQuiz(){

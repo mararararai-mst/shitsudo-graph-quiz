@@ -47,7 +47,7 @@ h1{font-size:22px; font-weight:900; margin:0; letter-spacing:.04em;}
 .axisname{font-size:14px; fill:var(--ink); font-weight:700;}
 .pt{cursor:pointer;}
 .pt text{font-size:19px; font-weight:900; fill:var(--ink); font-family:'Zen Maru Gothic',sans-serif; paint-order:stroke; stroke:#fff; stroke-width:5px; stroke-linejoin:round;}
-.pct{font-size:14px; font-weight:700; fill:var(--guide); paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round;}
+.pt text.pct,.pct{font-size:14px; font-weight:700; fill:var(--guide); paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round;}
 .side{display:flex; flex-direction:column; gap:10px;}
 .qline{display:flex; gap:10px; align-items:center;}
 .qhead{display:inline-block; text-align:center; font-weight:900; font-size:15px; background:var(--ink); color:#fff; border-radius:8px; padding:2px 8px;}
@@ -73,9 +73,7 @@ th{font-family:'Zen Maru Gothic',sans-serif; font-size:13px; color:var(--ink-sof
 td.l{font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px;}
 tr.ans td{background:var(--ok);}
 tr.pick td{background:var(--ng);}
-td.h{font-weight:700; white-space:nowrap; text-align:left;}
-.hbar{display:inline-block; vertical-align:middle; width:84px; height:14px; border:2px solid var(--guide); border-radius:4px; background:#fff; margin-right:6px; overflow:hidden;}
-.hbar i{display:block; height:100%; background:var(--guide);}
+td.h{font-weight:700;}
 .formula{font-size:14px; color:var(--ink-soft);}
 .note{background:var(--given); border-radius:12px; padding:6px 12px; font-size:15px; line-height:1.55;}
 .frame{position:relative;}
@@ -253,21 +251,29 @@ function drawGraph(){
     }
     el('circle', {cx, cy, r:7, fill:'var(--ink)'}, box);
     el('circle', {cx, cy, r:22, fill:'transparent'}, box);
-    const lab = el('text', {}, box);
-    lab.textContent = p.l;
+    /* ラベル：記号＋（答えたあと）湿度のバー＋数字。バーは同じ長さで、満杯＝１００％ */
+    const lg = el('g', {}, box);
+    const lt = el('text', {x:0, y:0}, lg); lt.textContent = p.l;
     if (qz.picked){
-      const sp = el('tspan', {class:'pct', dx:6}, lab);
-      sp.textContent = Z(Math.round(p.h)) + '％';
+      const bx = lt.getBBox().width + 6, bw = 44, bh = 12;
+      el('rect', {x:bx, y:-bh - 1, width:bw, height:bh, rx:3, fill:'#fff', stroke:'var(--guide)', 'stroke-width':2}, lg);
+      el('rect', {x:bx, y:-bh - 1, width:bw * Math.min(100, p.h) / 100, height:bh, rx:3, fill:'var(--guide)'}, lg);
+      el('text', {x:bx + bw + 5, y:0, class:'pct'}, lg).textContent = Z(Math.round(p.h)) + '％';
     }
+    const lb = lg.getBBox();
     /* ラベルの置き場：右上→左上→右下→左下→真上。ほかの点・ラベル・枠の外にかからない所 */
     const spots = [[13, -11, 'start'], [-13, -11, 'end'], [13, 24, 'start'], [-13, 24, 'end'], [0, -18, 'middle']];
+    const put = (dx, dy, anc) => {
+      const ox = cx + dx - lb.x - (anc === 'end' ? lb.width : anc === 'middle' ? lb.width / 2 : 0), oy = cy + dy;
+      lg.setAttribute('transform', `translate(${ox.toFixed(1)},${oy.toFixed(1)})`);
+      return {x:ox + lb.x, y:oy + lb.y, width:lb.width, height:lb.height};
+    };
     let bb = null;
     for (const [dx, dy, anc] of spots){
-      lab.setAttribute('x', cx + dx); lab.setAttribute('y', cy + dy); lab.setAttribute('text-anchor', anc);
-      bb = lab.getBBox();
+      bb = put(dx, dy, anc);
       const out = bb.x < GX0 + 2 || bb.x + bb.width > 556 || bb.y < 2 || bb.y + bb.height > GY0 - 2;
       if (!out && !dots.some((d, j) => qz.pts[j] !== p && hit(bb, d)) && !placed.some(q => hit(bb, q))) break;
-      if (dx === 0){ free = false; lab.setAttribute('x', cx + 13); lab.setAttribute('y', cy - 11); lab.setAttribute('text-anchor', 'start'); bb = lab.getBBox(); }
+      if (dx === 0){ free = false; bb = put(13, -11, 'start'); }
     }
     placed.push(bb);
     box.addEventListener('click', () => answer(p));
@@ -332,7 +338,7 @@ function answer(p){
     lv.classList.remove('go'); void lv.offsetWidth; lv.classList.add('go');
     levelUpSound();
   } else if (ok) okSound(); else ngSound();
-  const rows = qz.pts.map(x => `<tr class="${x === qz.ans ? 'ans' : (x === p ? 'pick' : '')}"><td class="l">${x.l}</td><td>${Z(x.t)}℃</td><td>${Z(x.v)}ｇ</td><td>${Z(x.s.toFixed(1))}ｇ</td><td class="h"><span class="hbar"><i style="width:${Math.min(100, x.h).toFixed(1)}%"></i></span>${Z(Math.round(x.h))}％</td></tr>`).join('');
+  const rows = qz.pts.map(x => `<tr class="${x === qz.ans ? 'ans' : (x === p ? 'pick' : '')}"><td class="l">${x.l}</td><td>${Z(x.t)}℃</td><td>${Z(x.v)}ｇ</td><td>${Z(x.s.toFixed(1))}ｇ</td><td class="h">${Z(Math.round(x.h))}％</td></tr>`).join('');
   $('tbl').innerHTML = `<tr><th>点</th><th>気温</th><th>水蒸気量</th><th>飽和水蒸気量</th><th>湿度</th></tr>` + rows;
   $('explain').classList.remove('hidden');
   if (qz.trap){
